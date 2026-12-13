@@ -1,7 +1,8 @@
 """Regenerate docs/slides.pdf - the 10-slide deck, following the brief's outline.
 
-Numbers are written as <placeholders> on purpose: fill them from the real run
-before presenting. A deck with invented numbers is worse than a deck with gaps.
+Slide 7 carries the measured timing table from section 5.4 of the documentation:
+three runs on one laptop, all numbers read off the run output. The worker
+speedup sweep is still unmeasured, and the slide says so instead of guessing.
 """
 from pathlib import Path
 
@@ -45,14 +46,7 @@ SLIDES = [
         "",
         "A client that is not selected gets MPI.COMM_NULL and skips the round.",
     ]),
-    ("Live demo", [
-        "docker compose up -d --build   -> three healthy nodes",
-        "make run                       -> serial baseline, timed",
-        "make run-dist                  -> federated rounds on the cluster",
-        "make test                      -> PASS",
-        "",
-        "(Fallback: the recorded demo video, linked in the README.)",
-    ]),
+    ("Live demo", ["__MENU__"]),
     ("Correctness: the distributed answer is the same answer", [
         "We compare against a SERIAL ORACLE, not against centralized training:",
         "the same shards, the same schedule, the same seeds, the same aggregation,",
@@ -65,7 +59,7 @@ SLIDES = [
         "Centralized vs federated accuracy is reported separately - the gap is the",
         "cost of non-IID federation, not a bug.",
     ]),
-    ("Benchmarks", ["__SPEEDUP__"]),
+    ("Benchmarks", ["__TIMING__"]),
     ("The failure: every client trained on the wrong rows", [
         "Symptom:  no crash, plausible accuracy - but the distributed model disagreed",
         "          with the serial oracle by 0.128 on round 1",
@@ -79,13 +73,14 @@ SLIDES = [
         "                          the buffer was in row order        -> CONFIRMED",
         "Root cause: send buffer layout did not match sendcounts/displs",
         "Fix: X_all = vstack([X[s] for s in shards])",
-        "Verification: oracle and MPI agree to 1.1e-16, make test -> PASS",
+        "Verification: oracle and MPI agree to 8.3e-17, tests/test_correctness.py -> PASS",
         "",
         "Full write-up: docs/FAILURE_LOG.md",
     ]),
     ("Our extension + limitations", [
         "Extension: non-IID severity sweep",
-        "  same data, same clients, same rounds - only classes/client changes 10 -> 2",
+        "  same data, same clients, same rounds, same seed - only the split's",
+        "  Dirichlet alpha changes: 0.05, 0.1, 0.3, 1, 10, 1000, plus an explicit IID split",
         "  result: 92.52% (IID) -> 83.67% (alpha 0.05) = -8.85 pp accuracy",
         "          macro F1 92.41% -> 83.64% = -8.77 pp",
         "          rounds to 90%: 2 (IID) -> 10 (alpha 0.3) -> never (alpha 0.1, 0.05)",
@@ -145,23 +140,85 @@ def main():
             else:
                 c.setFont("Helvetica-Oblique", 13)
                 c.drawString(1.6 * cm, y, "docs/architecture.png (missing)")
-        elif lines and lines[0] == "__SPEEDUP__":
-            img = HERE / "speedup.png"
-            if img.exists():
-                c.drawImage(str(img), 1.4 * cm, 1.9 * cm, width=11.5 * cm,
-                            height=H - 5.8 * cm, preserveAspectRatio=True, anchor="n")
-            c.setFont("Helvetica", 12)
-            tx = 13.6 * cm
-            c.drawString(tx, y, "Workers   median (s)   speedup   efficiency")
-            c.setFont("Helvetica", 11)
-            rows = [("<from make bench>", "<...>", "<...>", "<...>") for _ in range(3)]
-            yy = y - 0.8 * cm
-            for w_, t_, s_, e_ in rows:
-                c.drawString(tx, yy, f"{w_:<18}{t_:<13}{s_:<10}{e_}")
-                yy -= 0.65 * cm
+        elif lines and lines[0] == "__MENU__":
+            left = 1.7 * cm
+            yy = y
+            c.setFillColorRGB(0.1, 0.1, 0.1)
+            c.setFont("Courier-Bold", 20)
+            c.drawString(left, yy, "bash demo.sh")
+            yy -= 1.0 * cm
+            c.setFillColorRGB(0.35, 0.35, 0.35)
+            c.setFont("Helvetica", 14)
+            c.drawString(left, yy,
+                         "then press 2, 3, 4    (and 1 first if the cluster is down)")
+            yy -= 1.35 * cm
+            c.setFillColorRGB(0.1, 0.1, 0.1)
+            for key, text in [
+                ("1", "cluster up"),
+                ("2", "serial baseline, timed"),
+                ("3", "federated run over MPI"),
+                ("4", "correctness gate"),
+                ("5", "quick extension sweep"),
+                ("6", "cluster down"),
+                ("q", "quit"),
+            ]:
+                c.setFont("Courier-Bold", 13.5)
+                c.drawString(left + 0.2 * cm, yy, key)
+                c.setFont("Helvetica", 14)
+                c.drawString(left + 1.9 * cm, yy, text)
+                yy -= 0.72 * cm
+
+            yy -= 0.75 * cm
+            c.setFont("Helvetica", 12.5)
+            c.drawString(left, yy,
+                         "(Fallback: the recorded demo video, linked in the README.)")
+        elif lines and lines[0] == "__TIMING__":
+            left = 1.7 * cm
+            cols = [22.4 * cm, 25.9 * cm, 29.4 * cm, 32.5 * cm]
+            heads = ["Accuracy", "Macro F1", "Train (s)", "Load (s)"]
+            rows = [
+                ("Serial centralized baseline (24 epochs)",
+                 "0.9251", "0.9239", "13.806", "1.617"),
+                ("Distributed, 5 clients, all ten digits (Dirichlet alpha = 1000)",
+                 "0.9214", "0.9202", "70.842", "5.316"),
+                ("Distributed, 5 clients, Dirichlet alpha = 0.5 (team preset)",
+                 "0.9079", "0.9067", "61.426", "5.628"),
+            ]
+            c.setFillColorRGB(0.12, 0.23, 0.35)
+            c.setFont("Helvetica-Bold", 11)
+            c.drawString(left, y, "Run")
+            for head, x in zip(heads, cols):
+                c.drawRightString(x, y, head)
+            c.setStrokeColorRGB(0.45, 0.55, 0.7)
+            c.setLineWidth(0.9)
+            c.line(left - 0.2 * cm, y - 0.3 * cm, W - 1.2 * cm, y - 0.3 * cm)
+
+            yy = y - 1.0 * cm
+            c.setFillColorRGB(0.1, 0.1, 0.1)
+            for i, (label, acc, f1, tr, ld) in enumerate(rows):
+                c.setFont("Helvetica-Bold" if i == 0 else "Helvetica", 11.5)
+                c.drawString(left, yy, label)
+                for value, x in zip((acc, f1, tr, ld), cols):
+                    c.drawRightString(x, yy, value)
+                yy -= 0.8 * cm
+
+            yy -= 0.5 * cm
+            c.setFillColorRGB(0.1, 0.1, 0.1)
+            c.setFont("Helvetica", 11.5)
+            for note in [
+                "On one laptop the distributed run is slower, not faster: 4.45x at",
+                "alpha = 0.5 and 5.13x at alpha = 1000, because six MPI ranks share one CPU.",
+                "The 1/2/4-worker speedup sweep needs three separate machines and is still",
+                "unmeasured, so no speedup number is claimed here.",
+            ]:
+                c.drawString(left, yy, note)
+                yy -= 0.62 * cm
+
+            c.setFillColorRGB(0.45, 0.45, 0.45)
             c.setFont("Helvetica-Oblique", 9.5)
-            c.drawString(tx, yy - 0.5 * cm, "docs/speedup.png is drawn from")
-            c.drawString(tx, yy - 1.1 * cm, "benchmarks/results.csv - never by hand.")
+            c.drawString(left, 2.1 * cm,
+                         "Measured on one laptop (WSL2 + Docker Desktop), 8 rounds x 3 "
+                         "local epochs, participation 0.8, seed 42.")
         else:
             for raw in lines:
                 if not raw.strip():
