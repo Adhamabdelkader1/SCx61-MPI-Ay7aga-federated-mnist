@@ -38,7 +38,7 @@ def main(argv=None):
                 else fl.make_schedule(n_clients, args.rounds, args.participation, args.seed))
 
     print(f"oracle: {n_clients} clients, shard sizes {[len(s) for s in shards]}, "
-          f"{args.rounds} rounds, classes/client={args.classes_per_client}, "
+          f"{args.rounds} rounds, "
           f"local_epochs={args.local_epochs}, mu={args.mu}", flush=True)
     print(f"oracle: {fl.split_label(args)}", flush=True)
     print(f"oracle: per client (rows, digits) = {fl.shard_summary(y, shards)}", flush=True)
