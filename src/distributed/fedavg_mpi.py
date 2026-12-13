@@ -131,7 +131,6 @@ def main(argv=None):
         if not args.quiet:
             print(f"server: {n_clients} clients, shard sizes {sizes.tolist()}, "
                   f"{len(y_test)} test rows, {args.rounds} rounds, "
-                  f"classes/client={args.classes_per_client}, "
                   f"local_epochs={args.local_epochs}, mu={args.mu}, "
                   f"preset={args.preset or 'none'}", flush=True)
             print(f"server: {fl.split_label(args)}", flush=True)
