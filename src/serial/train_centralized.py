@@ -48,12 +48,14 @@ def main(argv=None):
             idx = order[start:start + args.batch]
             theta -= args.lr * fl.grad(theta, X[idx], y[idx])
         print(f"epoch {epoch}/{total_epochs}: test acc={fl.accuracy(theta, X_test, y_test):.4f} "
+              f"f1={fl.f1_macro(theta, X_test, y_test):.4f} "
               f"loss={fl.loss(theta, X_test, y_test):.4f}", flush=True)
     train_seconds = time.perf_counter() - t0
 
     acc = fl.accuracy(theta, X_test, y_test)
     print("")
     print(f"ACCURACY_FINAL={acc:.6f}")
+    print(f"F1_MACRO_FINAL={fl.f1_macro(theta, X_test, y_test):.6f}")
     print(f"LOSS_FINAL={fl.loss(theta, X_test, y_test):.6f}")
     print(f"TIME_LOAD_SECONDS={load_seconds:.3f}")
     print(f"TIME_TRAIN_SECONDS={train_seconds:.3f}")

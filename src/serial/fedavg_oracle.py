@@ -52,7 +52,7 @@ def main(argv=None):
     print(f"oracle: shards cover {total_rows} training rows exactly once", flush=True)
 
     theta = fl.initial_theta(args.seed)
-    W, ACC, LOSS = [], [], []
+    W, ACC, LOSS, F1 = [], [], [], []
     t0 = time.perf_counter()
     for rnd in range(1, args.rounds + 1):
         selected = schedule[rnd]
@@ -68,9 +68,10 @@ def main(argv=None):
         theta = total[:-1] / total[-1]
         W.append(theta.copy())
         ACC.append(fl.accuracy(theta, X_test, y_test))
+        F1.append(fl.f1_macro(theta, X_test, y_test))
         LOSS.append(fl.loss(theta, X_test, y_test))
         print(f"oracle round {rnd}: selected={selected} "
-              f"test acc={ACC[-1]:.4f} loss={LOSS[-1]:.4f}", flush=True)
+              f"test acc={ACC[-1]:.4f} f1={F1[-1]:.4f} loss={LOSS[-1]:.4f}", flush=True)
     train_seconds = time.perf_counter() - t0
 
     path = fl.results_path(out_name)
@@ -78,10 +79,12 @@ def main(argv=None):
              meta=np.array([n_clients, args.rounds, args.seed, args.subset], dtype=np.int64))
     print("")
     print(f"ACCURACY_FINAL={ACC[-1]:.6f}")
+    print(f"F1_MACRO_FINAL={F1[-1]:.6f}")
     print(f"TIME_TRAIN_SECONDS={train_seconds:.3f}")
     print(f"ARM={fl.arm_name(args.mu)} MU={args.mu} PRESET={args.preset or 'none'} "
           f"ROWS={total_rows} ALPHA={args.alpha} PARTITION={args.partition}")
     print("ACC_CURVE=" + ",".join(f"{a:.6f}" for a in ACC))
+    print("F1_CURVE=" + ",".join(f"{a:.6f}" for a in F1))
     print("wrote", path)
     return 0
 
