@@ -281,6 +281,10 @@ docker compose exec -u student -w /home/student/app node0 \
 # 7. stop
 docker compose down
 ```
+Or run the whole thing from one menu:
+```bash
+bash demo.sh
+```
 
 Three details that cost people an afternoon if they are missed:
 
@@ -402,8 +406,7 @@ Two conventions worth knowing when reading the code's output:
 │   ├── architecture.png           the system diagram
 │   ├── make_architecture.py       regenerates it
 │   ├── extension_noniid.png       the extension chart
-│   ├── speedup.png                the speedup chart (a labelled placeholder until the sweep runs)
-│   ├── screenshots/               the capture list; files are added as they are taken
+│   ├── screenshots/               terminal captures of the real runs (see its README)
 │   ├── FAILURE_LOG.md             three bugs, as debugging reports
 │   └── slides.pdf                 the deck
 ├── results/                       run output (.npz), created at run time
